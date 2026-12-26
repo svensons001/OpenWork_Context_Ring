@@ -1,6 +1,6 @@
 # OpenWork Context Ring
 
-A small context meter for the [OpenWork](https://openwork.ai) desktop app on Linux:
+A small context meter for the [OpenWork](https://openworklabs.com/) desktop app on Linux:
 a ring next to the model chip shows how much of the model's context window is used,
 and a click opens the full context breakdown.
 
