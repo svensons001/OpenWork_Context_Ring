@@ -17,8 +17,12 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-DB = os.environ.get("OPENWORK_DB", "/home/sven/.local/share/opencode/opencode.db")
-LOG = os.environ.get("RING_LOG", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ring.log"))
+DB = os.environ.get(
+    "OPENWORK_DB", os.path.expanduser("~/.local/share/opencode/opencode.db")
+)
+LOG = os.environ.get(
+    "RING_LOG", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ring.log")
+)
 PORT = int(os.environ.get("RING_PORT", "8799"))
 
 # Model context windows in tokens. Default is 1M.
