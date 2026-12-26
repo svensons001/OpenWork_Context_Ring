@@ -105,6 +105,9 @@ def context_for(session_id: str) -> dict:
 
     limit = LIMITS.get(model_id or "", DEFAULT_LIMIT)
     used = last["used"] if last else None
+    # The engine compacts automatically at roughly 84 % of the window.
+    auto_at = int(limit * 0.84)
+    until_auto = max(0, auto_at - used) if used else None
     return {
         "session": session_id,
         "title": row["title"],
@@ -113,6 +116,8 @@ def context_for(session_id: str) -> dict:
         "used": used,
         "limit": limit,
         "pct": round(used / limit * 100, 1) if used else None,
+        "auto_at": auto_at,
+        "until_auto": until_auto,
         "last": last,
         "totals": {
             "input": row["tokens_input"],

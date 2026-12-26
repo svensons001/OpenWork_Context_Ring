@@ -134,7 +134,7 @@
     const totals = (data && data.totals) || {};
     const counts = (data && data.counts) || {};
     const barWidth = pct === null ? 0 : Math.max(0, Math.min(100, pct));
-    const barColor = pct >= 85 ? "#f87171" : pct >= 65 ? "#fbbf24" : "#34d399";
+    const barColor = pct >= 90 ? "#f87171" : pct >= 80 ? "#fbbf24" : "#34d399";
 
     panelEl.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
@@ -148,6 +148,10 @@
         <span style="color:#e5e7eb;font-variant-numeric:tabular-nums">${fmt(used)} / ${fmt(limit)}</span>
         <span style="color:${barColor};font-variant-numeric:tabular-nums">${pct === null ? "–" : `${pct.toFixed(1)} %`}</span>
       </div>
+      <div style="margin:0 0 10px;padding:8px 10px;border-radius:9px;background:${pct !== null && pct >= 90 ? "#3b1414" : pct !== null && pct >= 80 ? "#3a2c0f" : "#141b24"};color:${barColor};font-size:11.5px">
+        ${pct === null ? "Kein Messwert" : pct >= 90 ? "Kompaktierung steht an – jetzt manuell zusammenfassen" : pct >= 80 ? "Kompaktierung rückt näher" : "Genug Platz im Kontext"}
+      </div>
+      ${row("Bis Auto-Kompaktierung", data && data.until_auto !== null && data.until_auto !== undefined ? `${fmt(data.until_auto)} (bei ${fmt(data.auto_at)})` : "–")}
       <div style="color:#6b7280;margin:8px 0 2px">Letzte Anfrage</div>
       ${row("Eingabe (neu)", fmt(last.input))}
       ${row("Cache gelesen", fmt(last.cache_read))}
@@ -163,7 +167,7 @@
       ${row("Deine Nachrichten", counts.user ?? "–")}
       ${row("Antworten", counts.assistant ?? "–")}
       ${row("Kompaktierungen", counts.compaction ?? 0)}
-      <div style="margin-top:10px;color:#4b5563;font-size:10.5px">Klick daneben oder Esc schließt · Daten aus der Engine-DB</div>
+      <div style="margin-top:10px;color:#4b5563;font-size:10.5px">Manuell: Befehl „Session kompaktieren“ · Klick daneben oder Esc schließt</div>
     `;
   };
 
@@ -255,7 +259,7 @@
     const pct = Math.max(0, Math.min(100, (data.used / data.limit) * 100));
     const circumference = 50.27;
     arcEl.setAttribute("stroke-dashoffset", String(circumference * (1 - pct / 100)));
-    arcEl.setAttribute("stroke", pct >= 85 ? "#f87171" : pct >= 65 ? "#fbbf24" : "#34d399");
+    arcEl.setAttribute("stroke", pct >= 90 ? "#f87171" : pct >= 80 ? "#fbbf24" : "#34d399");
     labelEl.textContent = `${pct.toFixed(0)}%`;
     ringEl.title = `Kontext: ${fmt(data.used)} / ${fmt(data.limit)} (${pct.toFixed(1)} %) — Klick für Details`;
   };

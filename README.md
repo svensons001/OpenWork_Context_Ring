@@ -65,11 +65,29 @@ python3 ring_helper.py &
 Clicking the ring opens:
 
 * usage bar with `used / limit` and percent
+* status line: plenty of room, compaction approaching, or compact now
+* `until auto-compaction` — how many tokens remain until the engine compacts
 * last request: fresh input, cache read, cache written, output, reasoning
 * session totals: input, cache read, output, cost
 * history: user messages, assistant answers, compactions
 
 Close with a click outside or `Esc`.
+
+### Compaction warning
+
+The engine compacts automatically when the window fills up. It does so at roughly
+**84 %** of the model limit (measured on real sessions: compactions at 838k and 835k
+of a 1M window), because the answer and any tool output still need room. The helper
+therefore reports `auto_at = 84 %` and `until_auto = auto_at − used`.
+
+| Load | Ring | Message |
+| --- | --- | --- |
+| below 80 % | green | plenty of room |
+| 80–90 % | amber | compaction approaching |
+| above 90 % | red | compact now |
+
+Compaction itself is not configurable in OpenWork 0.18.x; when the ring turns red,
+run the engine's compact command (command palette, "compact") to summarise early.
 
 ## Configuration
 
