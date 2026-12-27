@@ -41,6 +41,84 @@ LIMITS = {
 }
 DEFAULT_LIMIT = 1_000_000
 
+# Context windows live in the app's provider configuration. Read them there
+# instead of guessing: a wrong limit makes the ring optimistic and hides an
+# upcoming compaction.
+CONFIG_CANDIDATES = [
+    os.path.expanduser(
+        "~/.config/openwork/opencode-v2/state/config/opencode.json"
+    ),
+    os.path.expanduser("~/.config/opencode/opencode.json"),
+    os.path.expanduser("~/.local/share/opencode/opencode.json"),
+]
+EXPLICIT_CONFIG = os.environ.get("OPENWORK_CONFIG")
+if EXPLICIT_CONFIG:
+    CONFIG_CANDIDATES.insert(0, os.path.expanduser(EXPLICIT_CONFIG))
+
+_limits_cache: tuple[float, dict[str, int]] | None = None
+
+
+def load_limits() -> dict[str, int]:
+    """Collect context windows from the app configuration, keyed by model id
+    and by provider/model. Reloads when a config file changes."""
+    global _limits_cache
+    paths = [p for p in CONFIG_CANDIDATES if os.path.isfile(p)]
+    stamp = max((os.path.getmtime(p) for p in paths), default=0.0)
+    if _limits_cache and _limits_cache[0] == stamp:
+        return _limits_cache[1]
+
+    limits: dict[str, int] = {}
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8") as handle:
+                config = json.load(handle)
+        except Exception as error:  # noqa: BLE001
+            log(f"config unreadable {path}: {error}")
+            continue
+        providers = (config.get("providers") or {})
+        for provider_name, provider in providers.items():
+            models = (provider or {}).get("models") or {}
+            for key, entry in models.items():
+                context = None
+                limit = (entry or {}).get("limit")
+                if isinstance(limit, dict):
+                    context = limit.get("context")
+                if context is None:
+                    context = (entry or {}).get("contextWindow")
+                try:
+                    context = int(context)
+                except (TypeError, ValueError):
+                    continue
+                if context <= 0:
+                    continue
+                model_id = (entry or {}).get("modelID") or key.split("/")[-1] or key
+                for name in {model_id, key, key.split("/")[-1]}:
+                    if name:
+                        limits[name] = context
+                        limits[f"{provider_name}/{name}"] = context
+                if provider_name:
+                    limits[f"{provider_name}/{model_id}"] = context
+    _limits_cache = (stamp, limits)
+    if limits:
+        log(f"limits from config: {len(limits)} entries ({len(paths)} file(s))")
+    return limits
+
+
+def resolve_limit(provider_id: str | None, model_id: str | None) -> tuple[int, str]:
+    """Pick the engine's own window for this model, with explicit fallbacks."""
+    configured = load_limits()
+    for key in (
+        f"{provider_id}/{model_id}" if provider_id and model_id else None,
+        model_id,
+    ):
+        if key and key in configured:
+            return configured[key], "config"
+    bare = model_id.split(":", 1)[0] if model_id else None
+    for key in (model_id, bare):
+        if key and key in LIMITS:
+            return LIMITS[key], "table"
+    return DEFAULT_LIMIT, "default"
+
 
 def log(message: str) -> None:
     with open(LOG, "a", encoding="utf-8") as handle:
@@ -107,7 +185,7 @@ def context_for(session_id: str) -> dict:
     ):
         counts[entry["type"]] = entry["n"]
 
-    limit = LIMITS.get(model_id or "", DEFAULT_LIMIT)
+    limit, limit_source = resolve_limit(provider_id, model_id)
     used = last["used"] if last else None
     # The engine compacts automatically at roughly 84 % of the window.
     auto_at = int(limit * 0.84)
@@ -119,6 +197,7 @@ def context_for(session_id: str) -> dict:
         "model": model_id,
         "used": used,
         "limit": limit,
+        "limit_source": limit_source,
         "pct": round(used / limit * 100, 1) if used else None,
         "auto_at": auto_at,
         "until_auto": until_auto,

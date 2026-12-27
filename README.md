@@ -95,7 +95,7 @@ run the engine's compact command (command palette, "compact") to summarise early
 | --- | --- | --- |
 | helper port | `RING_PORT` in `ring_helper.py`, `HELPER` in `ring.js` | `8799` |
 | database path | `OPENWORK_DB` | `~/.local/share/opencode/opencode.db` |
-| context limits | `LIMITS` in `ring_helper.py` | `1_000_000` for known models, else `DEFAULT_LIMIT` |
+| context limits | read from the app provider config (`providers.*.models.*.limit.context`) | config value, else `LIMITS`, else `DEFAULT_LIMIT`; `/context` reports `limit_source` |
 | panel language | strings in `ring.js` | English |
 
 ## Caveats
@@ -105,7 +105,9 @@ run the engine's compact command (command palette, "compact") to summarise early
 * **One instance only.** Close the unpatched app before starting the patched copy.
 * The patch is `index.html` plus one file (`ring.js`). The original `index.html` is
   kept as `index.html.orig` inside the extracted tree.
-* Model context windows are not all equal: adjust `LIMITS` if your provider differs.
+* Model context windows are read from the app's provider config. Models the app does not
+  configure fall back to `LIMITS` and then `DEFAULT_LIMIT`; the panel's `/context` answer carries
+  `limit_source` (`config`, `table` or `default`) so a guess is visible as a guess.
 * No network access beyond `127.0.0.1`. No telemetry.
 
 ## Uninstall
