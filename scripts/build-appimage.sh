@@ -30,6 +30,36 @@ mkdir -p "$WORK"
 ROOT="$WORK/squashfs-root"
 [ -d "$ROOT" ] || { echo "Extraktion fehlgeschlagen"; exit 1; }
 
+# 1b. point the updater at our own repository, so an official update cannot
+#     silently replace this patched copy.
+UPDATE_OWNER="${UPDATE_OWNER:-svensons001}"
+UPDATE_REPO="${UPDATE_REPO:-schroedinger}"
+UPD="$ROOT/resources/app-update.yml"
+if [ -f "$UPD" ]; then
+  cp "$UPD" "$UPD.orig"
+  python3 - "$UPD" "$UPDATE_OWNER" "$UPDATE_REPO" <<'PYUPD'
+import sys
+path, owner, repo = sys.argv[1], sys.argv[2], sys.argv[3]
+lines = open(path, encoding="utf-8").read().splitlines()
+out, seen_owner, seen_repo = [], False, False
+for line in lines:
+    if line.startswith("owner:"):
+        out.append(f"owner: {owner}"); seen_owner = True
+    elif line.startswith("repo:"):
+        out.append(f"repo: {repo}"); seen_repo = True
+    else:
+        out.append(line)
+if not seen_owner:
+    out.append(f"owner: {owner}")
+if not seen_repo:
+    out.append(f"repo: {repo}")
+open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
+PYUPD
+  echo "==> Update-Kanal auf $UPDATE_OWNER/$UPDATE_REPO gesetzt"
+else
+  echo "==> app-update.yml nicht gefunden (kein Updater in diesem Image)"
+fi
+
 # 2. add ring.js and hook it into index.html
 cp "$HERE/ring.js" "$ROOT/resources/app-dist/ring.js"
 IDX="$ROOT/resources/app-dist/index.html"
