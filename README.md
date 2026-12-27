@@ -2,7 +2,7 @@
 
 A small context meter for the [OpenWork](https://openworklabs.com/) desktop app on Linux:
 a ring next to the model chip shows how much of the model's context window is used,
-and a click opens the full context breakdown.
+and a click opens the full context breakdown (English UI strings).
 
 ```
    [composer]                         ollama-cloud / deepseek-v4.1-flash
@@ -96,7 +96,7 @@ run the engine's compact command (command palette, "compact") to summarise early
 | helper port | `RING_PORT` in `ring_helper.py`, `HELPER` in `ring.js` | `8799` |
 | database path | `OPENWORK_DB` | `~/.local/share/opencode/opencode.db` |
 | context limits | `LIMITS` in `ring_helper.py` | `1_000_000` for known models, else `DEFAULT_LIMIT` |
-| panel language | strings in `ring.js` | German |
+| panel language | strings in `ring.js` | English |
 
 ## Caveats
 

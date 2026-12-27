@@ -138,7 +138,7 @@
 
     panelEl.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <strong style="font-size:12.5px;letter-spacing:.02em">Kontext</strong>
+        <strong style="font-size:12.5px;letter-spacing:.02em">Context</strong>
         <span style="color:#6b7280">${data && data.model ? `${data.provider || ""} / ${data.model}` : ""}</span>
       </div>
       <div style="height:6px;border-radius:3px;background:#1f2937;overflow:hidden;margin-bottom:8px">
@@ -149,25 +149,25 @@
         <span style="color:${barColor};font-variant-numeric:tabular-nums">${pct === null ? "–" : `${pct.toFixed(1)} %`}</span>
       </div>
       <div style="margin:0 0 10px;padding:8px 10px;border-radius:9px;background:${pct !== null && pct >= 90 ? "#3b1414" : pct !== null && pct >= 80 ? "#3a2c0f" : "#141b24"};color:${barColor};font-size:11.5px">
-        ${pct === null ? "Kein Messwert" : pct >= 90 ? "Kompaktierung steht an – jetzt manuell zusammenfassen" : pct >= 80 ? "Kompaktierung rückt näher" : "Genug Platz im Kontext"}
+        ${pct === null ? "No reading" : pct >= 90 ? "Compaction due – summarise now" : pct >= 80 ? "Compaction approaching" : "Plenty of context left"}
       </div>
-      ${row("Bis Auto-Kompaktierung", data && data.until_auto !== null && data.until_auto !== undefined ? `${fmt(data.until_auto)} (bei ${fmt(data.auto_at)})` : "–")}
-      <div style="color:#6b7280;margin:8px 0 2px">Letzte Anfrage</div>
-      ${row("Eingabe (neu)", fmt(last.input))}
-      ${row("Cache gelesen", fmt(last.cache_read))}
-      ${row("Cache geschrieben", fmt(last.cache_write))}
-      ${row("Antwort", fmt(last.output))}
-      ${last.reasoning ? row("Denken", fmt(last.reasoning)) : ""}
-      <div style="color:#6b7280;margin:10px 0 2px">Sitzung gesamt</div>
-      ${row("Eingabe", fmt(totals.input))}
-      ${row("Cache gelesen", fmt(totals.cache_read))}
-      ${row("Antwort", fmt(totals.output))}
-      ${row("Kosten", money(totals.cost))}
-      <div style="color:#6b7280;margin:10px 0 2px">Verlauf</div>
-      ${row("Deine Nachrichten", counts.user ?? "–")}
-      ${row("Antworten", counts.assistant ?? "–")}
-      ${row("Kompaktierungen", counts.compaction ?? 0)}
-      <div style="margin-top:10px;color:#4b5563;font-size:10.5px">Manuell: Befehl „Session kompaktieren“ · Klick daneben oder Esc schließt</div>
+      ${row("Until auto-compaction", data && data.until_auto !== null && data.until_auto !== undefined ? `${fmt(data.until_auto)} (bei ${fmt(data.auto_at)})` : "–")}
+      <div style="color:#6b7280;margin:8px 0 2px">Last request</div>
+      ${row("Input (new)", fmt(last.input))}
+      ${row("Cache read", fmt(last.cache_read))}
+      ${row("Cache written", fmt(last.cache_write))}
+      ${row("Output", fmt(last.output))}
+      ${last.reasoning ? row("Reasoning", fmt(last.reasoning)) : ""}
+      <div style="color:#6b7280;margin:10px 0 2px">Session total</div>
+      ${row("Input", fmt(totals.input))}
+      ${row("Cache read", fmt(totals.cache_read))}
+      ${row("Output", fmt(totals.output))}
+      ${row("Cost", money(totals.cost))}
+      <div style="color:#6b7280;margin:10px 0 2px">History</div>
+      ${row("Your messages", counts.user ?? "–")}
+      ${row("Answers", counts.assistant ?? "–")}
+      ${row("Compactions", counts.compaction ?? 0)}
+      <div style="margin-top:10px;color:#4b5563;font-size:10.5px">Manual: run the \u201ccompact session\u201d command \u00b7 click outside or Esc closes</div>
     `;
   };
 
@@ -261,7 +261,7 @@
     arcEl.setAttribute("stroke-dashoffset", String(circumference * (1 - pct / 100)));
     arcEl.setAttribute("stroke", pct >= 90 ? "#f87171" : pct >= 80 ? "#fbbf24" : "#34d399");
     labelEl.textContent = `${pct.toFixed(0)}%`;
-    ringEl.title = `Kontext: ${fmt(data.used)} / ${fmt(data.limit)} (${pct.toFixed(1)} %) — Klick für Details`;
+    ringEl.title = `Context: ${fmt(data.used)} / ${fmt(data.limit)} (${pct.toFixed(1)} %) \u2014 click for details`;
   };
 
   const tick = async () => {
