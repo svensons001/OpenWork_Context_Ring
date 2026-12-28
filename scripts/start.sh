@@ -13,4 +13,4 @@ if [ -z "${APPIMAGE:-}" ] || [ ! -f "$APPIMAGE" ]; then
   echo "Patched AppImage nicht gefunden - erst scripts/build-appimage.sh ausfuehren." >&2
   exit 1
 fi
-exec "$APPIMAGE" "$@"
+exec "$APPIMAGE" --force-dark-mode "$@"
