@@ -118,3 +118,31 @@ Delete the extracted work directory and the patched AppImage, plus
 ## License
 
 MIT, © 2026 Sven Hotzkow. See [LICENSE](LICENSE).
+
+## MCP server (context numbers for agents)
+
+`context_mcp.py` exposes the same numbers as a **Model Context Protocol** server, so an agent
+can ask for the context state instead of reading the UI.
+
+```bash
+python3 context_mcp.py          # stdio, newline-delimited JSON-RPC 2.0
+```
+
+| Tool | Returns |
+| --- | --- |
+| `context_usage` | used / limit / percent for one session (default: most recent), plus `until_auto_compaction` and `limit_source` |
+| `context_sessions` | recent sessions with their current load |
+
+Add it in OpenWork under **Extensions → MCPs** as a local server:
+
+| Field | Value |
+| --- | --- |
+| Name | `context-ring` |
+| Command | `python3` |
+| Arguments | `/home/<user>/OpenWork_Context_Ring/context_mcp.py` |
+
+Registration written only into `~/.config/openwork/runtime-opencode-config.json` does **not**
+survive a restart — the app rewrites that file. Use the app's MCP screen.
+
+Limits follow the same order as the HTTP helper: app configuration, then `limits.json`
+(exact model, then family pattern), then the default.

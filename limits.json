@@ -1,0 +1,39 @@
+{
+  "_readme": "Context windows used when the app config does not state one. Order: app config > exact > pattern > default. Values are deliberately conservative: a smaller window makes the ring warn earlier instead of later.",
+  "exact": {
+    "deepseek-v4.1-flash": 1000000,
+    "minimax-m3.1-flash": 1000000,
+    "minimax-m2.5-free": 1000000,
+    "gpt-oss:120b": 131072,
+    "gpt-oss": 131072,
+    "ergo:cloud": 1000000,
+    "ergo": 1000000,
+    "kimi-k3.1-pro": 1000000,
+    "glm-5.4": 1000000,
+    "glm-5.3-flash": 1000000,
+    "mimo-v2.6-pro": 1000000,
+    "mimo-v2.6-flash": 1000000,
+    "mistral-large-4": 1000000,
+    "muse-spark-open": 1000000
+  },
+  "patterns": [
+    ["claude", 200000],
+    ["gemini", 1000000],
+    ["gpt-6", 1000000],
+    ["gpt-5", 400000],
+    ["gpt-4", 128000],
+    ["o3", 200000],
+    ["o4", 200000],
+    ["qwen", 131072],
+    ["llama", 131072],
+    ["mistral", 131072],
+    ["deepseek", 131072],
+    ["kimi", 131072],
+    ["glm", 131072],
+    ["mimo", 131072],
+    ["minimax", 200000],
+    ["command", 128000],
+    ["phi", 128000]
+  ],
+  "default": 131072
+}

@@ -39,7 +39,39 @@ LIMITS = {
     "ergo": 1_000_000,
     "muse-spark-open": 1_000_000,
 }
-DEFAULT_LIMIT = 1_000_000
+DEFAULT_LIMIT = 131_072
+PATTERNS: list[tuple[str, int]] = []
+LIMITS_FILE = os.environ.get(
+    "RING_LIMITS_FILE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "limits.json")
+)
+
+
+def load_limit_file() -> None:
+    """Exact windows, family patterns and the fallback default from limits.json."""
+    global DEFAULT_LIMIT, PATTERNS
+    try:
+        with open(LIMITS_FILE, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except Exception as error:  # noqa: BLE001
+        log(f"limits file unreadable {LIMITS_FILE}: {error}")
+        return
+    for name, value in (data.get("exact") or {}).items():
+        try:
+            LIMITS[name] = int(value)
+        except (TypeError, ValueError):
+            continue
+    PATTERNS = [
+        (str(name).lower(), int(value))
+        for name, value in (data.get("patterns") or [])
+        if value
+    ]
+    try:
+        DEFAULT_LIMIT = int(data.get("default") or DEFAULT_LIMIT)
+    except (TypeError, ValueError):
+        pass
+
+
+load_limit_file()
 
 # Context windows live in the app's provider configuration. Read them there
 # instead of guessing: a wrong limit makes the ring optimistic and hides an
@@ -117,6 +149,10 @@ def resolve_limit(provider_id: str | None, model_id: str | None) -> tuple[int, s
     for key in (model_id, bare):
         if key and key in LIMITS:
             return LIMITS[key], "table"
+    needle = (model_id or "").lower()
+    for family, value in PATTERNS:
+        if family and family in needle:
+            return value, "pattern"
     return DEFAULT_LIMIT, "default"
 
 
