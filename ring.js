@@ -281,8 +281,23 @@
     const tokens = modelTokens(modelId);
     const inputRect = composer.input.getBoundingClientRect();
     const buttons = Array.from(composer.root.querySelectorAll(COMPOSER_BUTTONS)).filter(isVisible);
-    const candidates = [];
+    const modelChips = [];
 
+    for (const node of buttons) {
+      const rect = node.getBoundingClientRect();
+      const distance = rectDistance(rect, inputRect);
+      if (distance > 140) continue;
+      const label = (node.getAttribute("aria-label") || "").trim().toLowerCase();
+      const title = (node.getAttribute("title") || "").trim();
+      const popup = (node.getAttribute("aria-haspopup") || "").trim().toLowerCase();
+      if (label === "change model" || (popup === "dialog" && title && (node.textContent || "").trim())) {
+        modelChips.push({ node, distance });
+      }
+    }
+    modelChips.sort((a, b) => a.distance - b.distance);
+    if (modelChips.length) return modelChips[0].node;
+
+    const candidates = [];
     for (const node of buttons) {
       const rect = node.getBoundingClientRect();
       const distance = rectDistance(rect, inputRect);
