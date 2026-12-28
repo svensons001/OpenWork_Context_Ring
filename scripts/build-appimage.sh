@@ -61,7 +61,7 @@ else
 fi
 
 # 2. add ring.js and hook it into index.html
-cp "$HERE/ring.js" "$ROOT/resources/app-dist/ring.js"
+cp "$HERE/ring/ring.js" "$ROOT/resources/app-dist/ring.js"
 IDX="$ROOT/resources/app-dist/index.html"
 [ -f "$IDX.orig" ] || cp "$IDX" "$IDX.orig"
 python3 - "$IDX" <<'PY'
