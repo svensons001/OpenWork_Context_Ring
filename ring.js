@@ -209,9 +209,23 @@
 
   const togglePanel = () => (open ? hidePanel() : showPanel());
 
+  const COMPOSER_BUTTONS = 'button,[role="button"],[aria-haspopup]';
+  let composerEl = null;
+  let composerInputEl = null;
+
   const isVisible = (el) => {
+    if (!(el instanceof Element)) return false;
     const rect = el.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight;
+    if (
+      rect.width <= 0 ||
+      rect.height <= 0 ||
+      rect.bottom <= 0 ||
+      rect.top >= innerHeight ||
+      rect.right <= 0 ||
+      rect.left >= innerWidth
+    ) return false;
+    const style = getComputedStyle(el);
+    return style.visibility !== "hidden" && style.display !== "none" && style.opacity !== "0";
   };
 
   const modelTokens = (modelId) =>
@@ -220,33 +234,118 @@
       .split(/[^a-z0-9.]+/)
       .filter((token) => token.length > 2);
 
+  const rectDistance = (a, b) => {
+    const dx = Math.max(a.left - b.right, b.left - a.right, 0);
+    const dy = Math.max(a.top - b.bottom, b.top - a.bottom, 0);
+    return Math.hypot(dx, dy);
+  };
+
+  const findComposer = () => {
+    const editors = Array.from(document.querySelectorAll('textarea,[contenteditable="true"]'))
+      .filter(isVisible)
+      .map((el) => ({ el, rect: el.getBoundingClientRect() }))
+      .filter(({ rect }) => rect.bottom > innerHeight * 0.5 && rect.top < innerHeight)
+      .sort((a, b) => b.rect.bottom - a.rect.bottom);
+
+    for (const { el: input } of editors) {
+      const form = input.closest("form");
+      if (form && isVisible(form) && form.querySelector(COMPOSER_BUTTONS)) {
+        return { root: form, input, rect: form.getBoundingClientRect() };
+      }
+
+      let node = input.parentElement;
+      let fallback = null;
+      for (let depth = 0; node && node !== document.body && node !== document.documentElement && depth < 12; depth += 1) {
+        if (isVisible(node)) {
+          const rect = node.getBoundingClientRect();
+          if (rect.bottom > innerHeight * 0.5 && rect.top < innerHeight && rect.height <= innerHeight * 0.9) {
+            if (!fallback) fallback = node;
+            if (node.querySelector(COMPOSER_BUTTONS)) {
+              return { root: node, input, rect };
+            }
+          }
+        }
+        node = node.parentElement;
+      }
+      if (fallback) return { root: fallback, input, rect: fallback.getBoundingClientRect() };
+    }
+    return null;
+  };
+
   const findAnchor = (modelId) => {
+    const composer = findComposer();
+    composerEl = composer ? composer.root : null;
+    composerInputEl = composer ? composer.input : null;
+    if (!composer) return null;
+
     const tokens = modelTokens(modelId);
+    const inputRect = composer.input.getBoundingClientRect();
+    const buttons = Array.from(composer.root.querySelectorAll(COMPOSER_BUTTONS)).filter(isVisible);
     const candidates = [];
-    for (const node of document.querySelectorAll('button,[role="button"],[aria-haspopup]')) {
-      if (!isVisible(node)) continue;
+
+    for (const node of buttons) {
       const rect = node.getBoundingClientRect();
-      if (rect.top < innerHeight * 0.55) continue;
+      const distance = rectDistance(rect, inputRect);
+      if (distance > 140) continue;
       const text = (node.textContent || "").trim().toLowerCase();
       if (!text || text.length > 60) continue;
-      let score = 0;
-      for (const token of tokens) if (text.includes(token)) score += 1;
-      candidates.push({ node, rect, score });
+      const words = text.split(/[^a-z0-9.]+/).filter(Boolean);
+      const wordSet = new Set(words);
+      let exact = 0;
+      let partial = 0;
+      for (const token of tokens) {
+        if (wordSet.has(token)) exact += 1;
+        else if (text.includes(token)) partial += 1;
+      }
+      const score = exact * 10 + partial;
+      if (score > 0) candidates.push({ node, rect, distance, score });
     }
-    candidates.sort((a, b) => b.score - a.score || b.rect.top - a.rect.top);
-    return candidates.length && candidates[0].score > 0 ? candidates[0].node : null;
+
+    candidates.sort((a, b) =>
+      b.score - a.score ||
+      a.distance - b.distance ||
+      b.rect.top - a.rect.top
+    );
+    if (candidates.length) return candidates[0].node;
+    return buttons.length ? buttons[buttons.length - 1] : null;
   };
 
   const position = () => {
     if (!ringEl) return;
-    if (anchorEl && document.body.contains(anchorEl) && isVisible(anchorEl)) {
-      const rect = anchorEl.getBoundingClientRect();
-      ringEl.style.left = `${Math.round(rect.right + 8)}px`;
-      ringEl.style.top = `${Math.round(rect.top + rect.height / 2 - 9)}px`;
-    } else {
-      ringEl.style.left = `${innerWidth - 96}px`;
-      ringEl.style.top = `${innerHeight - 58}px`;
+    if (!composerEl || !document.body.contains(composerEl) || !isVisible(composerEl)) {
+      const composer = findComposer();
+      composerEl = composer ? composer.root : null;
+      composerInputEl = composer ? composer.input : null;
     }
+    if (!composerEl) {
+      ringEl.style.display = "none";
+      return;
+    }
+
+    const bounds = composerEl.getBoundingClientRect();
+    const ringWidth = ringEl.offsetWidth || 64;
+    const ringHeight = ringEl.offsetHeight || 18;
+    let left;
+    let top;
+
+    if (anchorEl && composerEl.contains(anchorEl) && isVisible(anchorEl)) {
+      const rect = anchorEl.getBoundingClientRect();
+      left = rect.right + 8;
+      top = rect.top + rect.height / 2 - ringHeight / 2;
+    } else {
+      left = bounds.right - ringWidth - 4;
+      top = bounds.bottom - ringHeight - 4;
+    }
+
+    const minLeft = bounds.left + 4;
+    const maxLeft = Math.max(minLeft, bounds.right - ringWidth - 4);
+    const minTop = bounds.top + 4;
+    const maxTop = Math.max(minTop, bounds.bottom - ringHeight - 4);
+    left = Math.min(Math.max(left, minLeft), maxLeft);
+    top = Math.min(Math.max(top, minTop), maxTop);
+
+    ringEl.style.left = `${Math.round(left)}px`;
+    ringEl.style.top = `${Math.round(top)}px`;
     if (open) placePanel();
   };
 
