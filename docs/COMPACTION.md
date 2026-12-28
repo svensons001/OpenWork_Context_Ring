@@ -46,3 +46,24 @@ configured limit disagrees with the real one. Two separate things have to be fix
 
 `/compact` is not available through the engine CLI — the slash command is treated as a
 normal prompt there. Use the app's command palette ("compact") when the ring turns red.
+
+## Measured threshold (28.12.2026)
+
+Seven real compactions in one session (`deepseek-v4.1-flash`, 1,000,000 token window).
+Token count used immediately before each compaction:
+
+| # | Used tokens | Share of window |
+| --- | --- | --- |
+| 1 | 850,459 | 85.0 % |
+| 2 | 847,316 | 84.7 % |
+| 3 | 848,134 | 84.8 % |
+| 4 | 881,856 | 88.2 % |
+| 5 | 884,074 | 88.4 % |
+| 6 | 891,153 | 89.1 % |
+| 7 | 890,916 | 89.1 % |
+
+Average **86.6 %**, so the helper uses `compactionRatio: 0.85` from `limits.json` — it warns
+slightly earlier than the engine acts, which is the useful direction.
+
+Edge case: a *single* very large message compacts immediately, regardless of the ratio
+(observed with a 40,000 character first message against a 32,768 token model).

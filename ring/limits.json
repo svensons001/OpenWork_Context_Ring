@@ -1,5 +1,5 @@
 {
-  "_readme": "Context windows used when the app config does not state one. Order: app config > exact > pattern > default. Values are deliberately conservative: a smaller window makes the ring warn earlier instead of later.",
+  "_readme": "Context windows used when the app config does not state one. Order: app config > exact > pattern > default. Values are deliberately conservative: a smaller window makes the ring warn earlier instead of later. compactionRatio: share of the window at which the engine compacts (measured 85.0-89.1 % over seven real compactions, average 86.6 %; 0.85 warns slightly early on purpose).",
   "exact": {
     "deepseek-v4.1-flash": 1000000,
     "minimax-m3.1-flash": 1000000,
@@ -90,5 +90,6 @@
       128000
     ]
   ],
-  "default": 131072
+  "default": 131072,
+  "compactionRatio": 0.85
 }

@@ -40,6 +40,7 @@ LIMITS = {
     "muse-spark-open": 1_000_000,
 }
 DEFAULT_LIMIT = 131_072
+COMPACTION_RATIO = 0.85
 PATTERNS: list[tuple[str, int]] = []
 LIMITS_FILE = os.environ.get(
     "RING_LIMITS_FILE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "limits.json")
@@ -67,6 +68,13 @@ def load_limit_file() -> None:
     ]
     try:
         DEFAULT_LIMIT = int(data.get("default") or DEFAULT_LIMIT)
+    except (TypeError, ValueError):
+        pass
+    global COMPACTION_RATIO
+    try:
+        ratio = float(data.get("compactionRatio") or COMPACTION_RATIO)
+        if 0.5 <= ratio <= 0.99:
+            COMPACTION_RATIO = ratio
     except (TypeError, ValueError):
         pass
 
@@ -223,8 +231,9 @@ def context_for(session_id: str) -> dict:
 
     limit, limit_source = resolve_limit(provider_id, model_id)
     used = last["used"] if last else None
-    # The engine compacts automatically at roughly 84 % of the window.
-    auto_at = int(limit * 0.84)
+    # The engine compacts when the window fills up. Measured over seven real
+    # compactions: 85.0, 84.7, 84.8, 88.2, 88.4, 89.1 and 89.1 percent.
+    auto_at = int(limit * COMPACTION_RATIO)
     until_auto = max(0, auto_at - used) if used else None
     return {
         "session": session_id,
