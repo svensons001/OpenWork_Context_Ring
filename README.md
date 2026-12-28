@@ -70,3 +70,16 @@ and `~/.config/autostart/openwork-ring-helper.desktop`.
 ## License
 
 MIT, © 2026 Sven Hotzkow. See [LICENSE](LICENSE).
+
+## Starting the patched copy
+
+Start it through the wrapper, not the AppImage directly:
+
+```bash
+scripts/start-ring.sh
+```
+
+The wrapper runs `ring/ensure_mcp.py` first, which keeps the `context-ring` MCP entry in the
+engine configuration. The app rewrites parts of that configuration on start, so an entry added
+by hand disappears again; the wrapper re-adds it every time. The desktop entry points at the
+wrapper for the same reason.
