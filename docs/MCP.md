@@ -1,45 +1,51 @@
 # MCP server
 
-`ring/context_mcp.py` exposes the same numbers as a **Model Context Protocol** server, so
-an agent can ask for the context state instead of reading the UI.
+There are two ways to get the ring's numbers without looking at the window.
+
+## `mcp/` — the real server (current)
+
+`~/OpenWork_Context_Ring/mcp/server.mjs` is a proper MCP server built on the
+official `@modelcontextprotocol/sdk` (1.32.3). It replaces the hand-written
+JSON-RPC of the old script and speaks both transports:
 
 ```bash
-python3 ring/context_mcp.py     # stdio, newline-delimited JSON-RPC 2.0
+node mcp/server.mjs            # stdio
+node mcp/server.mjs --http     # Streamable HTTP, 127.0.0.1:8798/mcp
 ```
 
-It shares the database access and limit resolution with `ring_helper.py`
-(`import ring_helper`), so both always agree.
-
-## Tools
+On this machine it runs permanently as the user service `context-ring-mcp`
+(`systemctl --user status context-ring-mcp`), health at
+`http://127.0.0.1:8798/health`.
 
 | Tool | Arguments | Returns |
 | --- | --- | --- |
-| `context_usage` | `session` (optional) | `used`, `limit`, `pct`, `remaining`, `until_auto_compaction`, `limit_source` for that session; default = most recent session |
+| `context_usage` | `session` (optional) | `used`, `limit`, `limit_source`, `percent`, `auto_compaction_at`, `until_auto_compaction`, last request, totals; default = most recently active session |
 | `context_sessions` | `limit` (optional) | recent sessions with their current load |
+| `context_limits` | `model` (optional) | windows from the app config and the local table, the compaction ratio, one resolved window |
 
-## Registration in OpenWork
+Registration in OpenWork (project `opencode.json`, or via `ring/ensure_mcp.py`):
 
-Add it under **Extensions → MCPs** as a local server:
-
-| Field | Value |
-| --- | --- |
-| Name | `context-ring` |
-| Command | `python3` |
-| Arguments | `/home/<user>/OpenWork_Context_Ring/ring/context_mcp.py` |
-
-Writing the entry only into `~/.config/openwork/runtime-opencode-config.json` does **not**
-survive a restart — the app rewrites that file. Use the app's MCP screen, or register the
-server in your agent's own MCP configuration.
-
-## Checking it by hand
-
-```bash
-printf '%s\n' \
-  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}' \
-  '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
-  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
-  | python3 ring/context_mcp.py
+```json
+"context-ring": {
+  "type": "local",
+  "command": ["node", "/home/sven/OpenWork_Context_Ring/mcp/server.mjs"],
+  "enabled": true
+}
 ```
 
-You should see a JSON-RPC answer containing `context_usage` and `context_sessions`.
-`tests/smoke.sh` runs exactly this.
+Remote clients point at `http://127.0.0.1:8798/mcp` (`"type": "remote"`).
+Details, notes and the smoke test: `mcp/README.md`, `mcp/test/smoke.mjs`.
+
+## `ring/context_mcp.py` — the old script (superseded)
+
+Kept for reference: stdio only, newline-delimited JSON-RPC written by hand, same
+database access and limit resolution as `ring_helper.py`.
+
+```bash
+python3 ring/context_mcp.py     # stdio
+```
+
+## The UI is a separate consumer
+
+`ring_helper.py` (HTTP 8799) feeds the ring in the window; nothing on the MCP
+path depends on it, and the MCP server runs without the window patch.

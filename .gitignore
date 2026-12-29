@@ -3,3 +3,4 @@ work/
 __pycache__/
 *.bak
 squashfs-root/
+node_modules/

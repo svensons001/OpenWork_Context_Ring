@@ -35,13 +35,32 @@ Requirements: Linux x86_64, `python3`, `node` (only for `tests/smoke.sh`),
 
 Close the unpatched OpenWork before starting the patched copy — only one instance can run.
 
+### Local install on this machine (29.12.2026)
+
+The launcher (`scripts/start-ring.sh`, menu entries, desktop icon) runs
+`~/AppImages/schroedinger-ring/Schroedinger-Ring.AppImage`. Rebuild and swap after an
+update like this — the upstream `0.18.84` download stays next to it as the source:
+
+```bash
+cd ~/OpenWork_Context_Ring
+./scripts/build-appimage.sh ~/AppImages/schroedinger-ring/openwork-linux-x86_64-0.18.84.AppImage
+cp -f ~/AppImages/schroedinger-ring/OpenWork-Ring-linux-x86_64-0.18.84.AppImage \
+      ~/AppImages/schroedinger-ring/Schroedinger-Ring.AppImage
+```
+
+Third time the official updater replaced the patched copy (27.12. 22:25, 22:40; 29.12. 11:36,
+`0.18.84`). Check `resources/app-update.yml` inside a running mount: it must say
+`owner: svensons001`, otherwise the ring is gone and the copy is upstream again.
+
 ## Layout
 
 | Path | What |
 | --- | --- |
 | `ring/ring.js` | renderer patch: draws the ring and the panel |
 | `ring/ring_helper.py` | local HTTP helper on `127.0.0.1:8799`, reads the engine DB read-only |
-| `ring/context_mcp.py` | the same numbers as a stdio MCP server |
+| `mcp/server.mjs` | **real MCP server** (official SDK): stdio + Streamable HTTP, tools `context_usage`/`context_sessions`/`context_limits` |
+| `mcp/lib/store.mjs` | read-only database access, limit resolution, compaction ratio |
+| `ring/context_mcp.py` | superseded hand-written stdio MCP script (reference only) |
 | `ring/limits.json` | context windows when the app config does not state one |
 | `scripts/` | build, start, helper start, desktop entry |
 | `docs/ARCHITECTURE.md` | how the patch, the helper and the database fit together |

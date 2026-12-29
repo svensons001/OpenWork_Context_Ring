@@ -17,8 +17,8 @@ import sys
 import time
 
 HOME = pathlib.Path.home()
-SERVER = HOME / "OpenWork_Context_Ring" / "ring" / "context_mcp.py"
-PYTHON = "/usr/bin/python3"
+SERVER = HOME / "OpenWork_Context_Ring" / "mcp" / "server.mjs"
+NODE = shutil.which("node") or "node"
 
 CONFIGS = [
     HOME / ".config/opencode/opencode.json",
@@ -28,7 +28,7 @@ CONFIGS = [
 
 ENTRY = {
     "type": "local",
-    "command": [PYTHON, str(SERVER)],
+    "command": [NODE, str(SERVER)],
     "enabled": True,
 }
 
@@ -54,7 +54,7 @@ def ensure(path: pathlib.Path) -> str:
 def main() -> int:
     quiet = "--quiet" in sys.argv
     if not SERVER.exists():
-        print(f"context_mcp.py fehlt: {SERVER}", file=sys.stderr)
+        print(f"MCP-Server fehlt: {SERVER}", file=sys.stderr)
         return 1
     for path in CONFIGS:
         result = ensure(path)

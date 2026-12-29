@@ -55,6 +55,22 @@ else
   bad "/usage liefert Unerwartetes: $USAGE"
 fi
 
+echo "== 4b. MCP server (mcp/, official SDK)"
+if [ -d "$HERE/mcp/node_modules" ]; then
+  if command -v node >/dev/null && (cd "$HERE/mcp" && node test/smoke.mjs >/dev/null 2>&1); then
+    ok "mcp/test/smoke.mjs: stdio-Handshake, tools/list, ein Call pro Tool"
+  else
+    bad "mcp/test/smoke.mjs fehlgeschlagen"
+  fi
+  if curl -fsS --max-time 3 http://127.0.0.1:8798/health >/dev/null 2>&1; then
+    ok "HTTP-Transport antwortet auf 127.0.0.1:8798/health"
+  else
+    warn "HTTP-Dienst context-ring-mcp nicht erreichbar (systemctl --user start context-ring-mcp)"
+  fi
+else
+  warn "mcp/node_modules fehlt - erst 'cd mcp && npm install'"
+fi
+
 echo "== 5. Repository hygiene"
 if [ -f "$HERE/ring/limits.json" ] && python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$HERE/ring/limits.json" 2>/dev/null; then
   ok "ring/limits.json ist gueltiges JSON"
